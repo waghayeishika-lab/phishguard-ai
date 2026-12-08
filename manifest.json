@@ -1,5 +1,6 @@
 
 {
+  "id": "./",
   "name": "Phishing Email Classifier",
   "short_name": "Phishing AI",
   "start_url": "./",
@@ -12,7 +13,6 @@
       "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml"
-      
     }
   ]
 }
