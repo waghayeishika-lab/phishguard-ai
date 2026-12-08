@@ -1,0 +1,16 @@
+
+{
+  "name": "Phishing Email Classifier",
+  "short_name": "Phishing AI",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#100b20",
+  "theme_color": "#7c3aed",
+  "icons": [
+    {
+      "src": "./icon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
