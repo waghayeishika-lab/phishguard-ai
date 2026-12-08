@@ -52,6 +52,8 @@ td,th{padding:10px;border-bottom:1px solid #382946;text-align:left}
 @media(min-width:700px){.cards{grid-template-columns:repeat(4,1fr)}}
 </style>
 </head>
+  <link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#7c3aed">
 <body>
 <header class="sidebar">
  <div class="logo">🛡 PHISHGUARD AI</div>
@@ -198,6 +200,13 @@ function exportCSV(){
 }
 update();
 </script>
+  <script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js");
+  });
+}
+  </script>
 </body>
   
 <script>
