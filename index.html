@@ -2,221 +2,248 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <link rel="manifest" href="./manifest.json">
-  <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#7c3aed">
-<meta name="apple-mobile-web-app-capable" content="yes">
-  
-  
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#8b5cf6">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .then(() => console.log("App ready!"))
-      .catch((error) => console.log("Service Worker error:", error));
-  });
-}
-</script>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>PhishGuard AI</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#090711;color:white;font-family:Arial}
-.sidebar{background:#130e1e;padding:18px;border-bottom:1px solid #39254d}
-.logo{color:#c084fc;font-size:22px;font-weight:bold}
-.nav{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
-.nav button{background:#261a35;color:#ddd;border:0;padding:11px;border-radius:8px}
+body{margin:0;background:#090914;color:white;font-family:Arial,sans-serif}
+button{cursor:pointer;border:0;border-radius:9px;padding:12px;background:#8b5cf6;color:white;font-weight:bold}
+input,textarea{width:100%;padding:13px;margin:9px 0;background:#17172a;border:1px solid #393954;border-radius:9px;color:white}
+.auth{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.authbox{background:#151527;border:1px solid #39305b;padding:28px;border-radius:18px;width:100%;max-width:390px}
+h1,h2{color:#c4a5ff}
+small{color:#aaa}
+#app{display:none}
+header{padding:18px;background:#151527;border-bottom:1px solid #393954;display:flex;justify-content:space-between;align-items:center;gap:10px}
+nav{display:flex;gap:8px;overflow:auto;padding:12px;background:#111120}
+nav button{white-space:nowrap;background:#29223f}
 main{padding:18px;max-width:1000px;margin:auto}
-h1{font-size:23px}
-.sub{color:#aaa;font-size:13px}
-.hero{padding:22px;background:linear-gradient(120deg,#301348,#171022);border:1px solid #633c82;border-radius:15px;margin:18px 0}
-.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
-.card{background:#171220;border:1px solid #382946;border-radius:12px;padding:17px;margin-bottom:13px}
-.label{font-size:11px;color:#aaa}
-.value{font-size:28px;margin-top:12px;font-weight:bold}
-.purple{color:#c084fc}.green{color:#4ade80}.red{color:#fb7185}
-button{cursor:pointer}
-.action{background:linear-gradient(90deg,#9333ea,#c026d3);border:0;border-radius:8px;color:white;padding:12px 17px;margin-top:10px}
-textarea{width:100%;height:160px;background:#0b0912;border:1px solid #633c82;color:white;border-radius:9px;padding:12px;margin-top:14px}
-.page{display:none}.page.active{display:block}
-.result{display:none;background:#21162d;border:1px solid #75438b;padding:15px;border-radius:10px;margin-top:15px;line-height:1.7}
-table{width:100%;border-collapse:collapse;font-size:12px}
-td,th{padding:10px;border-bottom:1px solid #382946;text-align:left}
-@media(min-width:700px){.cards{grid-template-columns:repeat(4,1fr)}}
+.page{display:none}
+.page.active{display:block}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.card{background:#17172a;border:1px solid #383052;padding:18px;border-radius:13px;margin:10px 0}
+.result{padding:15px;margin-top:12px;border-radius:10px;background:#25223b}
+.good{color:#4ade80}.bad{color:#fb7185}
+button:hover{opacity:.85}
 </style>
 </head>
-  <link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#7c3aed">
 <body>
-<header class="sidebar">
- <div class="logo">🛡 PHISHGUARD AI</div>
- <div class="nav">
-  <button onclick="show('dashboard')">Dashboard</button>
-  <button onclick="show('scanner')">Email Scanner</button>
-  <button onclick="show('threats')">Threat Detection</button>
-  <button onclick="show('analytics')">Analytics</button>
-  <button onclick="show('history')">History</button>
-  <button onclick="show('about')">About</button>
- </div>
+
+<section class="auth" id="authScreen">
+<div class="authbox">
+<h1>🛡️ PhishGuard AI</h1>
+<p>Protect yourself from phishing attacks.</p>
+<div id="loginForm">
+<h2>Welcome Back</h2>
+<input id="email" type="email" placeholder="Email address">
+<input id="password" type="password" placeholder="Password">
+<button onclick="login()" style="width:100%">Login</button>
+<p>New user? <a href="#" onclick="showSignup()" style="color:#c4a5ff">Create account</a></p>
+<p><a href="#" onclick="forgot()" style="color:#c4a5ff">Forgot password?</a></p>
+</div>
+<div id="signupForm" style="display:none">
+<h2>Create Account</h2>
+<input id="newEmail" type="email" placeholder="Email address">
+<input id="newPassword" type="password" placeholder="Create password (6+ characters)">
+<button onclick="signup()" style="width:100%">Sign Up</button>
+<p>Already registered? <a href="#" onclick="showLogin()" style="color:#c4a5ff">Login</a></p>
+</div>
+<p id="authMsg"></p>
+</div>
+</section>
+
+<div id="app">
+<header>
+<strong>🛡️ PhishGuard AI</strong>
+<button onclick="logout()">Logout</button>
 </header>
+<nav>
+<button onclick="openPage('dashboard')">Dashboard</button>
+<button onclick="openPage('emailPage')">Email Scanner</button>
+<button onclick="openPage('urlPage')">URL Scanner</button>
+<button onclick="openPage('qrPage')">QR Scanner</button>
+<button onclick="openPage('filePage')">Attachment Checker</button>
+<button onclick="openPage('historyPage')">History</button>
+<button onclick="openPage('aboutPage')">About</button>
+</nav>
 <main>
-<section class="page active" id="dashboard">
- <div class="hero"><h1>Welcome to PhishGuard AI</h1><p class="sub">Professional Email Security Monitoring Dashboard</p><button class="action" onclick="show('scanner')">Scan New Email →</button></div>
- <div class="cards">
-  <div class="card"><div class="label">TOTAL SCANS</div><div class="value purple" id="total">0</div></div>
-  <div class="card"><div class="label">SAFE EMAILS</div><div class="value green" id="safe">0</div></div>
-  <div class="card"><div class="label">THREATS FOUND</div><div class="value red" id="threat">0</div></div>
-  <div class="card"><div class="label">THREAT RATE</div><div class="value purple" id="rate">0%</div></div>
- </div>
- <div class="card"><h3>Security Overview</h3><p class="sub" id="overview">No emails scanned yet.</p></div>
- <div class="card"><h3>Recent Activity</h3><p class="sub" id="recent">No recent activity.</p></div>
+
+<section id="dashboard" class="page active">
+<h1>Security Dashboard</h1>
+<p>Welcome to your personal email security center.</p>
+<div class="cards">
+<div class="card"><h2 id="total">0</h2><p>Total Scans</p></div>
+<div class="card"><h2 id="safe">0</h2><p>Safe Results</p></div>
+<div class="card"><h2 id="threats">0</h2><p>Threat Alerts</p></div>
+</div>
+<div class="card"><h2>Security Status</h2><p class="good">● PhishGuard is ready</p><small>Use the scanner tools to check suspicious content.</small></div>
 </section>
 
-<section class="page" id="scanner">
- <h1>Email Security Scanner</h1>
- <p class="sub">Paste an email below to analyze suspicious indicators.</p>
- <div class="card">
-  <h3>Email Content</h3>
-  <textarea id="email" placeholder="Paste your email here..."></textarea>
-  <button class="action" onclick="analyze()">Analyze Email</button>
-  <button class="action" style="background:#382946" onclick="clearScan()">Clear</button>
-  <div class="result" id="result">
-   <h3 id="resultTitle"></h3>
-   <div class="value" id="score"></div>
-   <p id="classification"></p>
-   <p id="keywords"></p>
-   <p id="links"></p>
-   <p class="sub">Rule-based educational demo, not a trained machine-learning model.</p>
-  </div>
- </div>
+<section id="emailPage" class="page">
+<h1>Email Scanner</h1>
+<p>Paste your email message below.</p>
+<textarea id="emailText" rows="7" placeholder="Paste email content here..."></textarea>
+<button onclick="scanEmail()">Scan Email</button>
+<div id="emailResult" class="result">Your scan result will appear here.</div>
 </section>
 
-<section class="page" id="threats">
- <h1>Threat Detection Center</h1>
- <div class="card"><h3 class="red">🔴 Urgency Words</h3><p>urgent, immediately, action required</p></div>
- <div class="card"><h3 class="purple">🟣 Account Verification</h3><p>verify your account, suspended, confirm details</p></div>
- <div class="card"><h3 class="green">🟢 Suspicious Links</h3><p>Unencrypted HTTP and IP-address URLs</p></div>
- <div class="card"><h3>🟡 Prize Scams</h3><p>winner, lottery, free prize</p></div>
+<section id="urlPage" class="page">
+<h1>URL Scanner</h1>
+<p>Check a suspicious website link.</p>
+<input id="urlText" placeholder="https://example.com">
+<button onclick="scanURL()">Scan URL</button>
+<div id="urlResult" class="result">Your scan result will appear here.</div>
 </section>
 
-<section class="page" id="analytics">
- <h1>Security Analytics</h1>
- <div class="card"><h3>Scan Summary</h3><p id="analyticsText">No scans yet.</p></div>
+<section id="qrPage" class="page">
+<h1>QR Scanner</h1>
+<p>Select a QR code image to check its decoded link.</p>
+<input type="file" id="qrFile" accept="image/*">
+<button onclick="scanQR()">Check QR Image</button>
+<div id="qrResult" class="result">QR result will appear here.</div>
 </section>
 
-<section class="page" id="history">
- <h1>Scan History</h1>
- <div class="card">
-  <button class="action" onclick="exportCSV()">Export CSV</button>
-  <button class="action" onclick="deleteHistory()">Clear History</button>
-  <div style="overflow-x:auto;margin-top:15px">
-   <table><thead><tr><th>Email</th><th>Result</th><th>Risk</th><th>Date</th></tr></thead><tbody id="history"></tbody></table>
-  </div>
- </div>
+<section id="filePage" class="page">
+<h1>Attachment Checker</h1>
+<p>Select a file to inspect its name and extension.</p>
+<input type="file" id="attachment">
+<button onclick="checkFile()">Check Attachment</button>
+<div id="fileResult" class="result">File result will appear here.</div>
 </section>
 
-<section class="page" id="about">
- <h1>About Project</h1>
- <div class="card">
-  <h3>Phishing Email Classifier</h3>
-  <p class="sub">A cybersecurity educational project that checks email content for suspicious words and unsafe links.</p>
-  <p>Technology: HTML, CSS, JavaScript</p>
-  <p>Features: Email scanning, risk scoring, URL checks, analytics and scan history.</p>
-  <p>Future scope: Python, TF-IDF and a trained Machine Learning model.</p>
- </div>
+<section id="historyPage" class="page">
+<h1>Scan History</h1>
+<div id="historyList" class="card">No scans yet.</div>
+<button onclick="clearHistory()">Clear History</button>
+</section>
+
+<section id="aboutPage" class="page">
+<h1>About PhishGuard AI</h1>
+<div class="card">
+<p>PhishGuard AI is a phishing awareness and detection demo.</p>
+<p>It checks suspicious email phrases, URLs and attachment extensions using basic rules.</p>
+<p><b>Note:</b> These checks are demonstrations, not a trained machine-learning model or a guarantee that a file or link is safe.</p>
+</div>
 </section>
 </main>
+</div>
 
 <script>
-let records=JSON.parse(localStorage.getItem("phishHistory")||"[]");
-function show(id){
- document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
- document.getElementById(id).classList.add("active");
- update();
+const firebaseConfig = {
+apiKey: "AIzaSyCkZ5bu_xJLcEoyccRBuMHasXIoLxOS3fA",
+authDomain: "phishguard-ai-741ce.firebaseapp.com",
+projectId: "phishguard-ai-741ce",
+storageBucket: "phishguard-ai-741ce.firebasestorage.app",
+messagingSenderId: "326512121187",
+appId: "1:326512121187:web:42b344b60eb8dc7c6baf56",
+measurementId: "G-0RX1FXVH2T"
+};
+
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+
+function showSignup(){
+document.getElementById('loginForm').style.display='none';
+document.getElementById('signupForm').style.display='block';
+document.getElementById('authMsg').textContent='';
 }
-function analyze(){
- let email=document.getElementById("email").value.trim();
- if(!email){alert("Enter an email first");return}
- let t=email.toLowerCase(),score=0,found=[];
- let words=["urgent","verify your account","click here","winner","lottery","suspended","free prize","confirm your details","password","immediately","action required","bank account"];
- words.forEach(w=>{if(t.includes(w)){score+=15;found.push(w)}});
- let urls=email.match(/https?:\/\/[^\s]+/gi)||[];
- urls.forEach(u=>{
-  if(u.toLowerCase().startsWith("http://"))score+=15;
-  if(/https?:\/\/\d{1,3}(\.\d{1,3}){3}/i.test(u))score+=20;
- });
- score=Math.min(score,100);
- let danger=score>=30;
- let box=document.getElementById("result");
- box.style.display="block";
- box.style.borderColor=danger?"#fb7185":"#34d399";
- document.getElementById("resultTitle").textContent=danger?"⚠ PHISHING ALERT":"✓ LIKELY SAFE EMAIL";
- document.getElementById("resultTitle").style.color=danger?"#fb7185":"#34d399";
- document.getElementById("score").textContent=score+"/100";
- document.getElementById("classification").textContent="Risk level: "+(score>=60?"High":score>=30?"Medium":"Low");
- document.getElementById("keywords").textContent="Detected words: "+(found.join(", ")||"None");
- document.getElementById("links").textContent="Links detected: "+(urls.join(", ")||"None");
- records.unshift({email:email.slice(0,50),result:danger?"Phishing Alert":"Likely Safe",risk:score,date:new Date().toLocaleString()});
- records=records.slice(0,100);
- localStorage.setItem("phishHistory",JSON.stringify(records));
- update();
+function showLogin(){
+document.getElementById('signupForm').style.display='none';
+document.getElementById('loginForm').style.display='block';
+document.getElementById('authMsg').textContent='';
 }
-function clearScan(){
- document.getElementById("email").value="";
- document.getElementById("result").style.display="none";
+function login(){
+let e=document.getElementById('email').value.trim();
+let p=document.getElementById('password').value;
+auth.signInWithEmailAndPassword(e,p).catch(err=>msg(err.message));
 }
-function update(){
- let total=records.length,threats=records.filter(r=>r.risk>=30).length,safe=total-threats;
- document.getElementById("total").textContent=total;
- document.getElementById("safe").textContent=safe;
- document.getElementById("threat").textContent=threats;
- document.getElementById("rate").textContent=(total?Math.round(threats/total*100):0)+"%";
- document.getElementById("overview").textContent="Safe emails: "+safe+" | Phishing alerts: "+threats;
- document.getElementById("recent").textContent=records.length?records.slice(0,3).map(r=>r.result+" — "+r.email).join(" | "):"No recent activity.";
- document.getElementById("analyticsText").textContent="Total: "+total+" | Safe: "+safe+" | Threats: "+threats;
- document.getElementById("history").innerHTML=records.map(r=>"<tr><td></td><td></td><td></td><td></td></tr>").join("");
- document.querySelectorAll("#history tr").forEach((tr,i)=>{
-  [records[i].email,records[i].result,records[i].risk+"/100",records[i].date].forEach((v,j)=>tr.children[j].textContent=v);
- });
+function signup(){
+let e=document.getElementById('newEmail').value.trim();
+let p=document.getElementById('newPassword').value;
+auth.createUserWithEmailAndPassword(e,p).catch(err=>msg(err.message));
 }
-function deleteHistory(){
- if(confirm("Delete all scan history?")){
-  records=[];localStorage.removeItem("phishHistory");update();
- }
+function forgot(){
+let e=document.getElementById('email').value.trim();
+if(!e){msg('Enter your email address first.');return;}
+auth.sendPasswordResetEmail(e).then(()=>msg('Password reset email sent. Check your inbox.')).catch(err=>msg(err.message));
 }
-function exportCSV(){
- if(!records.length){alert("No scan history");return}
- let rows=[["Email","Result","Risk","Date"],...records.map(r=>[r.email,r.result,r.risk,r.date])];
- let csv=rows.map(row=>row.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(",")).join("\n");
- let url=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
- let a=document.createElement("a");a.href=url;a.download="PhishGuard-History.csv";a.click();URL.revokeObjectURL(url);
+function logout(){auth.signOut();}
+function msg(t){document.getElementById('authMsg').textContent=t;}
+auth.onAuthStateChanged(user=>{
+document.getElementById('authScreen').style.display=user?'none':'flex';
+document.getElementById('app').style.display=user?'block':'none';
+});
+
+function openPage(id){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
 }
-update();
+let historyData=[];
+function saveScan(type,result,isBad){
+historyData.unshift({type,result,date:new Date().toLocaleString(),bad:isBad});
+document.getElementById('total').textContent=historyData.length;
+document.getElementById('safe').textContent=historyData.filter(x=>!x.bad).length;
+document.getElementById('threats').textContent=historyData.filter(x=>x.bad).length;
+document.getElementById('historyList').innerHTML=historyData.map(x=>
+'<div class="result"><b>'+x.type+'</b> — '+x.result+'<br><small>'+x.date+'</small></div>'
+).join('');
+}
+function scanEmail(){
+let t=document.getElementById('emailText').value.toLowerCase();
+if(!t.trim()){alert('Please paste email text.');return;}
+let words=['verify your account','urgent','password','click here','lottery','won a prize','bank details','suspended','limited time','otp'];
+let found=words.filter(w=>t.includes(w));
+let bad=found.length>=2;
+let result=bad?'⚠️ Possible phishing indicators: '+found.join(', '):'No strong phishing indicators found by this basic check.';
+document.getElementById('emailResult').innerHTML='<b class="'+(bad?'bad':'good')+'">'+result+'</b>';
+saveScan('Email',bad?'Possible phishing':'No strong indicators',bad);
+}
+function scanURL(){
+let u=document.getElementById('urlText').value.trim();
+if(!u){alert('Enter a URL first.');return;}
+let bad=/^http:\/\//i.test(u)||/@/.test(u)||/(login|verify|secure|account).*(login|verify|secure|account)/i.test(u)||!/^https?:\/\//i.test(u);
+let result=bad?'⚠️ Suspicious URL pattern detected. Do not enter personal details.':'No basic warning detected. This does not guarantee the site is safe.';
+document.getElementById('urlResult').textContent=result;
+saveScan('URL',bad?'Suspicious pattern':'No basic warning',bad);
+}
+function checkFile(){
+let f=document.getElementById('attachment').files[0];
+if(!f){alert('Choose a file first.');return;}
+let ext=f.name.split('.').pop().toLowerCase();
+let risky=['exe','bat','cmd','scr','js','vbs','msi','apk','ps1'];
+let bad=risky.includes(ext);
+let result=bad?'⚠️ Potentially risky file type: .'+ext:'No risky extension detected. File contents have not been scanned.';
+document.getElementById('fileResult').textContent=result;
+saveScan('Attachment',bad?'Risky extension .'+ext:'No risky extension',bad);
+}
+async function scanQR(){
+let f=document.getElementById('qrFile').files[0];
+if(!f){alert('Select a QR image first.');return;}
+if(!('BarcodeDetector' in window)){
+document.getElementById('qrResult').textContent='QR scanning is not supported by this browser. Try Chrome on a supported device.';
+return;
+}
+try{
+let detector=new BarcodeDetector({formats:['qr_code']});
+let bitmap=await createImageBitmap(f);
+let codes=await detector.detect(bitmap);
+if(!codes.length){document.getElementById('qrResult').textContent='No QR code found.';return;}
+let value=codes[0].rawValue;
+document.getElementById('qrResult').textContent='Decoded QR content: '+value;
+let bad=/^http:\/\//i.test(value)||/password|verify|login/i.test(value);
+saveScan('QR',bad?'Potentially suspicious QR content':'QR decoded',bad);
+}catch(e){document.getElementById('qrResult').textContent='Could not read this image.';}
+}
+function clearHistory(){
+historyData=[];
+document.getElementById('historyList').textContent='No scans yet.';
+document.getElementById('total').textContent='0';
+document.getElementById('safe').textContent='0';
+document.getElementById('threats').textContent='0';
+}
 </script>
-  <script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js");
-  });
-}
-  </script>
 </body>
-  
-<script>
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./sw.js")
-      .then(() => console.log("PWA Ready"))
-      .catch(error => console.log(error));
-  });
-}
-</script>
-  
 </html>
